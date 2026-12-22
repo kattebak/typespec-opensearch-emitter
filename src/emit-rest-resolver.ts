@@ -16,7 +16,8 @@ import type {
 export interface RestResolverOptions {
 	/**
 	 * Header name → dotted path into the resolver `ctx`, expanded into
-	 * BASE_HEADERS. Absent config yields only `Content-Type`.
+	 * BASE_HEADERS. An unset value leaves its header out. Absent config yields
+	 * only `Content-Type`.
 	 */
 	injectHeaders?: Record<string, string>;
 	/**
@@ -80,7 +81,8 @@ export function emitRestResolver(
 /**
  * Expands `rest.injectHeaders` (header → dotted ctx path) into the shared
  * BASE_HEADERS factory. Content-Type is always present; injected headers
- * follow in config order. Issue #134.
+ * follow in config order. An unset value leaves its header out, because
+ * AppSync rejects a request whose header value is null. Issue #134.
  */
 function renderBaseHeaders(injectHeaders?: Record<string, string>): string {
 	const lines = [`\t"Content-Type": "application/json",`];
@@ -90,7 +92,7 @@ function renderBaseHeaders(injectHeaders?: Record<string, string>): string {
 				`rest.injectHeaders["${header}"]: "${ctxPath}" is not a valid dotted ctx path`,
 			);
 		}
-		lines.push(`\t"${header}": ctx.${ctxPath},`);
+		lines.push(`\t...(ctx.${ctxPath} ? { "${header}": ctx.${ctxPath} } : {}),`);
 	}
 	return ["const BASE_HEADERS = (ctx) => ({", ...lines, "});"].join("\n");
 }

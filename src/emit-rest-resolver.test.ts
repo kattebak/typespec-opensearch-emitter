@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import {
 	DEFAULT_ERROR_MAP,
 	emitRestResolver,
+	type RestResolverOptions,
 	restResolverFileName,
 } from "./emit-rest-resolver.js";
 import type { RestOperationShape } from "./rest-operations.js";
@@ -182,14 +183,16 @@ interface HttpRequest {
 
 type RequestFactory = (
 	util: AppSyncUtil,
-	ctx: { args: Record<string, unknown> },
+	ctx: { args: Record<string, unknown>; stash: Record<string, unknown> },
 ) => HttpRequest;
 
 function evaluateRequest(
 	op: RestOperationShape,
 	args: Record<string, unknown>,
+	options?: RestResolverOptions,
+	stash: Record<string, unknown> = {},
 ): HttpRequest {
-	const { content } = emitRestResolver(op);
+	const { content } = emitRestResolver(op, options);
 	const body = content
 		.replace('import { util } from "@aws-appsync/utils";', "")
 		.replaceAll("export function", "function");
@@ -201,7 +204,7 @@ function evaluateRequest(
 
 	return factory(
 		{ urlEncode: (value) => encodeURIComponent(value).replaceAll("%20", "+") },
-		{ args },
+		{ args, stash },
 	);
 }
 
@@ -323,9 +326,31 @@ describe("emitRestResolver header injection", () => {
 			injectHeaders: { "x-user-id": "identity.resolverContext.userId" },
 		});
 		assert.ok(
-			content.includes('"x-user-id": ctx.identity.resolverContext.userId,'),
+			content.includes('"x-user-id": ctx.identity.resolverContext.userId'),
 		);
 		assert.ok(content.includes('"Content-Type": "application/json",'));
+	});
+
+	it("sends an injected header when its ctx value is set", () => {
+		const { params } = evaluateRequest(
+			getPet,
+			{ petId: "p1" },
+			{ injectHeaders: { "x-actor-id": "stash.identityId" } },
+			{ identityId: "identity-1" },
+		);
+		assert.deepEqual(params.headers, {
+			"Content-Type": "application/json",
+			"x-actor-id": "identity-1",
+		});
+	});
+
+	it("leaves an injected header out when its ctx value is unset", () => {
+		const { params } = evaluateRequest(
+			getPet,
+			{ petId: "p1" },
+			{ injectHeaders: { "x-actor-id": "stash.identityId" } },
+		);
+		assert.deepEqual(params.headers, { "Content-Type": "application/json" });
 	});
 
 	it("rejects ctx paths that are not dotted identifiers", () => {
