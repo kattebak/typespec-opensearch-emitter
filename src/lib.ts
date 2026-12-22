@@ -51,8 +51,9 @@ export interface RestEmitterOptions {
 	/**
 	 * Header name → dotted path into the resolver `ctx`, expanded into the
 	 * generated BASE_HEADERS (e.g. `x-user-id: identity.resolverContext.userId`
-	 * → `"x-user-id": ctx.identity.resolverContext.userId`). Absent config
-	 * yields only `Content-Type: application/json`. Issue #134.
+	 * → `"x-user-id": ctx.identity.resolverContext.userId`). An unset value
+	 * leaves its header out. Absent config yields only
+	 * `Content-Type: application/json`. Issue #134.
 	 */
 	injectHeaders?: Record<string, string>;
 	/**

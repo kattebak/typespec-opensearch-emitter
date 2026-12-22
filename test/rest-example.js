@@ -99,7 +99,7 @@ test("resolver: injectHeaders config expands into BASE_HEADERS", async () => {
 
 	assert.ok(resolver.includes('"Content-Type": "application/json"'));
 	assert.ok(
-		resolver.includes('"x-user-id": ctx.identity.resolverContext.userId'),
+		resolver.includes('"x-user-id": ctx.identity?.resolverContext?.userId'),
 	);
 });
 
