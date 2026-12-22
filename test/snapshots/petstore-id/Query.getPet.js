@@ -2,7 +2,7 @@ import { util } from "@aws-appsync/utils";
 
 const BASE_HEADERS = (ctx) => ({
 	"Content-Type": "application/json",
-	...(ctx.identity.resolverContext.userId ? { "x-user-id": ctx.identity.resolverContext.userId } : {}),
+	...(ctx.identity?.resolverContext?.userId === undefined || ctx.identity?.resolverContext?.userId === null ? {} : { "x-user-id": ctx.identity?.resolverContext?.userId }),
 });
 
 export function request(ctx) {

@@ -14,11 +14,6 @@ import type {
  */
 
 export interface RestResolverOptions {
-	/**
-	 * Header name → dotted path into the resolver `ctx`, expanded into
-	 * BASE_HEADERS. An unset value leaves its header out. Absent config yields
-	 * only `Content-Type`.
-	 */
 	injectHeaders?: Record<string, string>;
 	/**
 	 * HTTP status code → GraphQL error type name, merged over the default
@@ -92,7 +87,10 @@ function renderBaseHeaders(injectHeaders?: Record<string, string>): string {
 				`rest.injectHeaders["${header}"]: "${ctxPath}" is not a valid dotted ctx path`,
 			);
 		}
-		lines.push(`\t...(ctx.${ctxPath} ? { "${header}": ctx.${ctxPath} } : {}),`);
+		const value = `ctx.${ctxPath.replace(/\./g, "?.")}`;
+		lines.push(
+			`\t...(${value} === undefined || ${value} === null ? {} : { "${header}": ${value} }),`,
+		);
 	}
 	return ["const BASE_HEADERS = (ctx) => ({", ...lines, "});"].join("\n");
 }

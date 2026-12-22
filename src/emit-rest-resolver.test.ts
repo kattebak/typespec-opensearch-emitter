@@ -321,16 +321,6 @@ describe("emitRestResolver header injection", () => {
 		);
 	});
 
-	it("expands injectHeaders into BASE_HEADERS as dotted ctx paths", () => {
-		const { content } = emitRestResolver(getPet, {
-			injectHeaders: { "x-user-id": "identity.resolverContext.userId" },
-		});
-		assert.ok(
-			content.includes('"x-user-id": ctx.identity.resolverContext.userId'),
-		);
-		assert.ok(content.includes('"Content-Type": "application/json",'));
-	});
-
 	it("sends an injected header when its ctx value is set", () => {
 		const { params } = evaluateRequest(
 			getPet,
@@ -348,7 +338,12 @@ describe("emitRestResolver header injection", () => {
 		const { params } = evaluateRequest(
 			getPet,
 			{ petId: "p1" },
-			{ injectHeaders: { "x-actor-id": "stash.identityId" } },
+			{
+				injectHeaders: {
+					"x-actor-id": "stash.identityId",
+					"x-user-id": "identity.resolverContext.userId",
+				},
+			},
 		);
 		assert.deepEqual(params.headers, { "Content-Type": "application/json" });
 	});
